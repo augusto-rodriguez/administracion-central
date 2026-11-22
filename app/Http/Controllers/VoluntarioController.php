@@ -9,6 +9,8 @@ use App\Models\Cargo;
 use App\Models\Compania;
 use App\Models\Unidad;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class VoluntarioController extends Controller
 {
@@ -307,6 +309,45 @@ class VoluntarioController extends Controller
 
         return redirect()->route('voluntarios.index')
                          ->with('success', 'Voluntario actualizado exitosamente.');
+    }
+
+    public function destroy(Voluntario $voluntario)
+    {
+        $usuario = auth()->user();
+
+        // Admin: puede eliminar de cualquier compañía.
+        // Capitán de Cía: solo de su propia compañía.
+        // Cualquier otro rol: prohibido.
+        if (!$usuario->esAdmin()) {
+            if (!$usuario->esCapitanCia() || $voluntario->compania_id != $usuario->voluntario?->compania_id) {
+                abort(403);
+            }
+        }
+
+        // Evitar que un usuario elimine su propio registro de voluntario
+        if ($usuario->voluntario && $usuario->voluntario->id === $voluntario->id) {
+            return back()->with('error', 'No puedes eliminar tu propio registro de voluntario.');
+        }
+
+        $nombre = $voluntario->nombre;
+
+        try {
+            DB::transaction(function () use ($voluntario) {
+                $voluntario->roles()->delete();
+                VoluntarioCargo::where('voluntario_id', $voluntario->id)->delete();
+                $voluntario->unidadesAutorizadas()->detach();
+                $voluntario->delete();
+            });
+        } catch (QueryException $e) {
+            // Normalmente: llave foránea (turnos, salidas, guardias, usuario asociado, etc.)
+            return back()->with('error',
+                "No se puede eliminar a {$nombre} porque tiene registros asociados " .
+                "(turnos, salidas, guardias, etc.). Puedes marcarlo como inactivo en su lugar."
+            );
+        }
+
+        return redirect()->route('voluntarios.index')
+                         ->with('success', "Voluntario {$nombre} eliminado correctamente.");
     }
 
     public function autorizarUnidad(Request $request, Voluntario $voluntario)

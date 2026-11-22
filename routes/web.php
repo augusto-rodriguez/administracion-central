@@ -210,7 +210,8 @@ Route::middleware(['rol'])->group(function () {
     // ─────────────────────────────────────────────────────────────────
     Route::middleware('rol:admin,comandante,capitan_cia')->group(function () {
 
-        Route::resource('voluntarios', App\Http\Controllers\VoluntarioController::class);
+        Route::resource('voluntarios', App\Http\Controllers\VoluntarioController::class)
+            ->except(['destroy']);
         Route::post('voluntarios/{voluntario}/autorizar-unidad',   [App\Http\Controllers\VoluntarioController::class, 'autorizarUnidad'])  ->name('voluntarios.autorizar-unidad');
         Route::delete('voluntarios/{voluntario}/revocar-unidad',   [App\Http\Controllers\VoluntarioController::class, 'revocarUnidad'])    ->name('voluntarios.revocar-unidad');
         Route::post('voluntarios/{voluntario}/toggle-autorizante', [App\Http\Controllers\VoluntarioController::class, 'toggleAutorizante'])->name('voluntarios.toggle-autorizante');
@@ -218,6 +219,14 @@ Route::middleware(['rol'])->group(function () {
         Route::resource('unidades', App\Http\Controllers\UnidadController::class)
             ->parameters(['unidades' => 'unidad']);
 
+    });
+
+    // ─────────────────────────────────────────────────────────────────
+    // ELIMINAR VOLUNTARIOS (solo admin y capitán de cía)
+    // ─────────────────────────────────────────────────────────────────
+    Route::middleware('rol:admin,capitan_cia')->group(function () {
+        Route::delete('voluntarios/{voluntario}', [App\Http\Controllers\VoluntarioController::class, 'destroy'])
+            ->name('voluntarios.destroy');
     });
 
     // ─────────────────────────────────────────────────────────────────

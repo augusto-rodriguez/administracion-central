@@ -2,7 +2,20 @@
 @section('title', 'Voluntarios')
 @section('content')
 
-@php $esCapitan = auth()->user()->esCapitanCia(); @endphp
+@php
+    $usuarioActual  = auth()->user();
+    $esCapitan      = $usuarioActual->esCapitanCia();
+    $esAdmin        = $usuarioActual->esAdmin();
+    $miCompaniaId   = $usuarioActual->voluntario?->compania_id;
+    $miVoluntarioId = $usuarioActual->voluntario?->id;
+
+    // Admin: cualquier compañía. Capitán: solo su compañía. Nadie se elimina a sí mismo.
+    $puedeEliminar = function ($v) use ($esAdmin, $esCapitan, $miCompaniaId, $miVoluntarioId) {
+        if ($miVoluntarioId && $v->id === $miVoluntarioId) return false;
+        if ($esAdmin) return true;
+        return $esCapitan && $v->compania_id == $miCompaniaId;
+    };
+@endphp
 
 {{-- Encabezado --}}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2 mb-4">
@@ -168,6 +181,17 @@
                                    class="btn btn-sm btn-outline-primary">
                                     <i class="bi bi-pencil"></i>
                                 </a>
+                                @if($puedeEliminar($voluntario))
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            title="Eliminar"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEliminarVoluntario"
+                                            data-url="{{ route('voluntarios.destroy', $voluntario) }}"
+                                            data-nombre="{{ $voluntario->nombre }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -247,6 +271,17 @@
                                class="btn btn-sm btn-outline-primary">
                                 <i class="bi bi-pencil"></i>
                             </a>
+                            @if($puedeEliminar($voluntario))
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        title="Eliminar"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalEliminarVoluntario"
+                                        data-url="{{ route('voluntarios.destroy', $voluntario) }}"
+                                        data-nombre="{{ $voluntario->nombre }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -260,8 +295,57 @@
     </div>
 </div>
 
+{{-- Modal confirmación de eliminación --}}
+@if($esAdmin || $esCapitan)
+<div class="modal fade" id="modalEliminarVoluntario" tabindex="-1" aria-labelledby="modalEliminarVoluntarioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" id="formEliminarVoluntario" action="">
+                @csrf
+                @method('DELETE')
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="modalEliminarVoluntarioLabel">
+                        <i class="bi bi-exclamation-triangle me-2"></i>Eliminar voluntario
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">
+                        ¿Estás seguro de que deseas eliminar a
+                        <strong id="nombreVoluntarioEliminar"></strong>?
+                    </p>
+                    <div class="alert alert-danger mb-0 py-2 small">
+                        <i class="bi bi-exclamation-octagon me-1"></i>
+                        <strong>Esta acción es irreversible.</strong>
+                        Se eliminarán también sus roles, cargos y unidades autorizadas.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash me-1"></i>Sí, eliminar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
+
 @push('scripts')
 <script>
+// Cargar datos del voluntario en el modal de eliminación
+const modalEliminar = document.getElementById('modalEliminarVoluntario');
+if (modalEliminar) {
+    modalEliminar.addEventListener('show.bs.modal', function (event) {
+        const boton = event.relatedTarget;
+        document.getElementById('formEliminarVoluntario').action = boton.dataset.url;
+        document.getElementById('nombreVoluntarioEliminar').textContent = boton.dataset.nombre;
+    });
+}
+
 document.getElementById('buscadorNombre').addEventListener('input', function () {
     const busqueda = this.value.toLowerCase().trim();
 
