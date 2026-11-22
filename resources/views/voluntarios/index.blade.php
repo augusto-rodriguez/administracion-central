@@ -100,34 +100,34 @@
 
         {{-- Tabla desktop --}}
         <div class="table-responsive">
-            <table class="table table-hover mb-0 d-none d-md-table">
+            <table class="table table-hover align-middle mb-0 d-none d-lg-table tabla-voluntarios">
                 <thead class="table-light">
                     <tr>
                         <th>Nombre</th>
-                        <th>RUT</th>
+                        <th class="d-none d-xl-table-cell">RUT</th>
                         <th>Compañía</th>
                         <th>Roles</th>
                         <th>Cargo</th>
-                        <th>Teléfono</th>
-                        <th>Fecha Ingreso</th>
+                        <th class="d-none d-xl-table-cell">Teléfono</th>
+                        <th class="d-none d-xl-table-cell">Fecha Ingreso</th>
                         <th>Estado</th>
-                        <th></th>
+                        <th class="col-acciones"></th>
                     </tr>
                 </thead>
 
                 <tbody id="tablaVoluntarios">
                     @forelse($voluntarios as $voluntario)
                         <tr data-nombre="{{ strtolower($voluntario->nombre) }}">
-                            <td class="fw-bold text-nowrap">
+                            <td class="fw-bold">
                                 <a href="{{ route('voluntarios.show', $voluntario) }}"
                                    class="text-decoration-none text-dark">
                                     {{ $voluntario->nombre }}
                                 </a>
                             </td>
 
-                            <td class="text-nowrap">{{ $voluntario->rut ?? '—' }}</td>
+                            <td class="text-nowrap d-none d-xl-table-cell">{{ $voluntario->rut ?? '—' }}</td>
 
-                            <td class="text-nowrap">{{ $voluntario->compania->nombre }}</td>
+                            <td>{{ $voluntario->compania->nombre }}</td>
 
                             <td>
                                 @foreach($voluntario->roles->where('activo', true) as $rol)
@@ -159,8 +159,8 @@
                                 @endif
                             </td>
 
-                            <td class="text-nowrap">{{ $voluntario->telefono ?? '—' }}</td>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap d-none d-xl-table-cell">{{ $voluntario->telefono ?? '—' }}</td>
+                            <td class="text-nowrap d-none d-xl-table-cell">
                                 {{ $voluntario->fecha_ingreso ? \Carbon\Carbon::parse($voluntario->fecha_ingreso)->format('d/m/Y') : '—' }}
                             </td>
 
@@ -172,7 +172,7 @@
                                 @endif
                             </td>
 
-                            <td class="text-nowrap">
+                            <td class="text-nowrap col-acciones">
                                 <a href="{{ route('voluntarios.show', $voluntario) }}"
                                    class="btn btn-sm btn-outline-info">
                                     <i class="bi bi-eye"></i>
@@ -206,7 +206,7 @@
         </div>
 
         {{-- Vista cards móvil --}}
-        <div class="d-md-none" id="listaVoluntariosMobile">
+        <div class="d-lg-none" id="listaVoluntariosMobile">
             @forelse($voluntarios as $voluntario)
                 <div class="border-bottom px-3 py-3 voluntario-card-mobile"
                      data-nombre="{{ strtolower($voluntario->nombre) }}">
@@ -294,6 +294,24 @@
 
     </div>
 </div>
+
+<style>
+    /* Columna de acciones siempre visible aunque la tabla haga scroll horizontal */
+    .tabla-voluntarios .col-acciones {
+        position: sticky;
+        right: 0;
+        z-index: 1;
+        background-color: var(--bs-body-bg, #fff);
+        box-shadow: -4px 0 6px -4px rgba(0, 0, 0, .15);
+        text-align: end;
+    }
+    .tabla-voluntarios thead .col-acciones {
+        background-color: var(--bs-table-bg, #f8f9fa);
+    }
+    .tabla-voluntarios tbody tr:hover .col-acciones {
+        background-color: var(--bs-table-hover-bg, #f2f2f2);
+    }
+</style>
 
 {{-- Modal confirmación de eliminación --}}
 @if($esAdmin || $esCapitan)
