@@ -27,10 +27,15 @@
             </span>
         @endif
     </h4>
-    @if(!$esCapitan)
+    <!-- @if(!$esCapitan)
         <a href="{{ route('voluntarios.create') }}" class="btn btn-danger btn-sm">
             <i class="bi bi-plus-lg me-1"></i>Nuevo Voluntario
         </a>
+    @endif -->
+    @if($esAdmin || $esCapitan)
+    <a href="{{ route('voluntarios.create') }}" class="btn btn-danger btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Nuevo Voluntario
+    </a>
     @endif
 </div>
 
